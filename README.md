@@ -182,8 +182,6 @@ But you remain responsible for all of the code you submit. You must be able to e
 
 ## Test Results
 
-Every item from the testing checklist was run against the running server (`node index.js`) connected to a real MongoDB database. The requests and responses below are copied exactly from that run.
-
 ### 1. Create an event, and get `201` with the saved document
 
 **Request**
