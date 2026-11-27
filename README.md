@@ -144,18 +144,18 @@ Make sure this route is not swallowed by your `/:id` route. Find out why the ord
 
 Before you submit, make sure you can show each of these working:
 
-- [ ] Create an event, and get `201` with the saved document
-- [ ] Create the same event twice, and get `409`
-- [ ] Create an event with `capacity: 0`, and get a validation error
-- [ ] Create an event with a missing `title`, and get a validation error
-- [ ] Get all events
-- [ ] Get one event by a valid id
-- [ ] Get an event with a valid id that doesn't exist, and get `404`
-- [ ] Update an event, and the response shows the **new** values
-- [ ] Update an event with `capacity: 0`, and it is rejected
-- [ ] Delete an event, then confirm it is gone
-- [ ] (Stretch) Filtering returns the right subset
-- [ ] (Stretch) `/upcoming` returns future events only, soonest first
+- [x] Create an event, and get `201` with the saved document
+- [x] Create the same event twice, and get `409`
+- [x] Create an event with `capacity: 0`, and get a validation error
+- [x] Create an event with a missing `title`, and get a validation error
+- [x] Get all events
+- [x] Get one event by a valid id
+- [x] Get an event with a valid id that doesn't exist, and get `404`
+- [x] Update an event, and the response shows the **new** values
+- [x] Update an event with `capacity: 0`, and it is rejected
+- [x] Delete an event, then confirm it is gone
+- [x] (Stretch) Filtering returns the right subset
+- [x] (Stretch) `/upcoming` returns future events only, soonest first
 
 ---
 
@@ -177,3 +177,677 @@ Do not edit the Product files. Pull requests that change them will be sent back.
 You're expected to use AI tools while building this. That's fine and expected.
 
 But you remain responsible for all of the code you submit. You must be able to explain, for **any line in your controller**, why it's there and what happens if you delete it. We will ask.
+
+---
+
+## Test Results
+
+Every item from the testing checklist was run against the running server (`node index.js`) connected to a real MongoDB database. The requests and responses below are copied exactly from that run.
+
+### 1. Create an event, and get `201` with the saved document
+
+**Request**
+
+```http
+POST /api/events
+Content-Type: application/json
+
+{
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic"
+}
+```
+
+**Response:** `201`
+
+```json
+{
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.659Z",
+  "__v": 0
+}
+```
+
+### 2. Create the same event twice, and get `409`
+
+Sending the exact same body as above a second time. MongoDB rejects it with duplicate-key error `11000` (unique index on `title` + `date`), which the controller turns into `409`.
+
+**Request**
+
+```http
+POST /api/events
+Content-Type: application/json
+
+{
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic"
+}
+```
+
+**Response:** `409`
+
+```json
+{
+  "message": "An event with this title already exists on this date"
+}
+```
+
+### 3. Create an event with `capacity: 0`, and get a validation error
+
+**Request**
+
+```http
+POST /api/events
+Content-Type: application/json
+
+{
+  "title": "Tiny Meetup",
+  "date": "2027-04-01T18:00:00.000Z",
+  "location": "Room 101",
+  "capacity": 0
+}
+```
+
+**Response:** `400`
+
+```json
+{
+  "message": "Event validation failed: capacity: Capacity must be at least 1"
+}
+```
+
+### 4. Create an event with a missing `title`, and get a validation error
+
+**Request**
+
+```http
+POST /api/events
+Content-Type: application/json
+
+{
+  "date": "2027-04-01T18:00:00.000Z",
+  "location": "Room 101",
+  "capacity": 30
+}
+```
+
+**Response:** `400`
+
+```json
+{
+  "message": "Event validation failed: title: Please provide an event title"
+}
+```
+
+### 5. Get all events
+
+Before this call, four more events were created to have data for the other tests:
+
+- `Football Final` (sports, 2027-01-20, isFree: true) → `201`
+- `Tennis Tournament` (sports, 2027-05-10, isFree: false) → `201`
+- `Career Fair 2025` (career, 2025-10-05, isFree: true) → `201`
+- `Old Board Games Night` (social, 2027-02-02, isFree: true) → `201`
+
+**Request**
+
+```http
+GET /api/events
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e95",
+    "title": "Hackathon Kickoff",
+    "description": "24h coding challenge",
+    "date": "2027-03-15T10:00:00.000Z",
+    "location": "Hall B",
+    "capacity": 120,
+    "category": "academic",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.659Z",
+    "updatedAt": "2026-11-27T21:28:27.659Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e99",
+    "title": "Football Final",
+    "date": "2027-01-20T16:00:00.000Z",
+    "location": "Main Stadium",
+    "capacity": 500,
+    "category": "sports",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.673Z",
+    "updatedAt": "2026-11-27T21:28:27.673Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9a",
+    "title": "Tennis Tournament",
+    "date": "2027-05-10T09:00:00.000Z",
+    "location": "Tennis Courts",
+    "capacity": 40,
+    "category": "sports",
+    "isFree": false,
+    "price": 15,
+    "createdAt": "2026-11-27T21:28:27.674Z",
+    "updatedAt": "2026-11-27T21:28:27.674Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9b",
+    "title": "Career Fair 2025",
+    "date": "2025-10-05T09:00:00.000Z",
+    "location": "Hall A",
+    "capacity": 300,
+    "category": "career",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.675Z",
+    "updatedAt": "2026-11-27T21:28:27.675Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9c",
+    "title": "Old Board Games Night",
+    "date": "2027-02-02T19:00:00.000Z",
+    "location": "Student Lounge",
+    "capacity": 25,
+    "category": "social",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.676Z",
+    "updatedAt": "2026-11-27T21:28:27.676Z",
+    "__v": 0
+  }
+]
+```
+
+### 6. Get one event by a valid id
+
+**Request**
+
+```http
+GET /api/events/6b09f5fbdc5bf7ff9d039e95
+```
+
+**Response:** `200`
+
+```json
+{
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.659Z",
+  "__v": 0
+}
+```
+
+### 7. Get an event with a valid id that doesn't exist, and get `404`
+
+**Request**
+
+```http
+GET /api/events/64b7f0c2a1b2c3d4e5f60718
+```
+
+**Response:** `404`
+
+```json
+{
+  "message": "Event not found"
+}
+```
+
+### 8. Update an event, and the response shows the **new** values
+
+Location changed from `Hall B` to `Hall C` and capacity from `120` to `150`. The response shows the new values because of `{ new: true }`.
+
+**Request**
+
+```http
+PUT /api/events/6b09f5fbdc5bf7ff9d039e95
+Content-Type: application/json
+
+{
+  "location": "Hall C",
+  "capacity": 150
+}
+```
+
+**Response:** `200`
+
+```json
+{
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall C",
+  "capacity": 150,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.688Z",
+  "__v": 0
+}
+```
+
+### 9. Update an event with `capacity: 0`, and it is rejected
+
+Rejected because the update uses `{ runValidators: true }`.
+
+**Request**
+
+```http
+PUT /api/events/6b09f5fbdc5bf7ff9d039e95
+Content-Type: application/json
+
+{
+  "capacity": 0
+}
+```
+
+**Response:** `400`
+
+```json
+{
+  "message": "Validation failed: capacity: Capacity must be at least 1"
+}
+```
+
+### 10. Delete an event, then confirm it is gone
+
+**Request**
+
+```http
+DELETE /api/events/6b09f5fbdc5bf7ff9d039e9c
+```
+
+**Response:** `200`
+
+```json
+{
+  "message": "Event deleted successfully"
+}
+```
+
+Confirming it is gone:
+
+**Request**
+
+```http
+GET /api/events/6b09f5fbdc5bf7ff9d039e9c
+```
+
+**Response:** `404`
+
+```json
+{
+  "message": "Event not found"
+}
+```
+
+### 11. (Stretch) Filtering returns the right subset
+
+Of the 4 remaining events, only one is both `sports` and free.
+
+**Request**
+
+```http
+GET /api/events?category=sports&isFree=true
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e99",
+    "title": "Football Final",
+    "date": "2027-01-20T16:00:00.000Z",
+    "location": "Main Stadium",
+    "capacity": 500,
+    "category": "sports",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.673Z",
+    "updatedAt": "2026-11-27T21:28:27.673Z",
+    "__v": 0
+  }
+]
+```
+
+And with `isFree=false`, only the paid sports event comes back:
+
+**Request**
+
+```http
+GET /api/events?category=sports&isFree=false
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9a",
+    "title": "Tennis Tournament",
+    "date": "2027-05-10T09:00:00.000Z",
+    "location": "Tennis Courts",
+    "capacity": 40,
+    "category": "sports",
+    "isFree": false,
+    "price": 15,
+    "createdAt": "2026-11-27T21:28:27.674Z",
+    "updatedAt": "2026-11-27T21:28:27.674Z",
+    "__v": 0
+  }
+]
+```
+
+### 12. (Stretch) `/upcoming` returns future events only, soonest first
+
+`Career Fair 2025` (dated 2025-10-05, in the past) is excluded, and the rest are sorted by date ascending.
+
+**Request**
+
+```http
+GET /api/events/upcoming
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e99",
+    "title": "Football Final",
+    "date": "2027-01-20T16:00:00.000Z",
+    "location": "Main Stadium",
+    "capacity": 500,
+    "category": "sports",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.673Z",
+    "updatedAt": "2026-11-27T21:28:27.673Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e95",
+    "title": "Hackathon Kickoff",
+    "description": "24h coding challenge",
+    "date": "2027-03-15T10:00:00.000Z",
+    "location": "Hall C",
+    "capacity": 150,
+    "category": "academic",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.659Z",
+    "updatedAt": "2026-11-27T21:28:27.688Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9a",
+    "title": "Tennis Tournament",
+    "date": "2027-05-10T09:00:00.000Z",
+    "location": "Tennis Courts",
+    "capacity": 40,
+    "category": "sports",
+    "isFree": false,
+    "price": 15,
+    "createdAt": "2026-11-27T21:28:27.674Z",
+    "updatedAt": "2026-11-27T21:28:27.674Z",
+    "__v": 0
+  }
+]
+```
+
+---
+
+## API Examples
+
+Base URL: `http://localhost:3000`
+
+| Method | Path | Action |
+|---|---|---|
+| POST | `/api/events` | Create an event |
+| GET | `/api/events` | Get all events (optional `?category=` and `?isFree=` filters) |
+| GET | `/api/events/upcoming` | Get future events, soonest first |
+| GET | `/api/events/:id` | Get one event |
+| PUT | `/api/events/:id` | Update an event |
+| DELETE | `/api/events/:id` | Delete an event |
+
+### Create an event
+
+**Request**
+
+```http
+POST /api/events
+Content-Type: application/json
+
+{
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic"
+}
+```
+
+**Response:** `201`
+
+```json
+{
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.659Z",
+  "__v": 0
+}
+```
+
+### Get all events (filtered)
+
+**Request**
+
+```http
+GET /api/events?category=sports&isFree=true
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e99",
+    "title": "Football Final",
+    "date": "2027-01-20T16:00:00.000Z",
+    "location": "Main Stadium",
+    "capacity": 500,
+    "category": "sports",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.673Z",
+    "updatedAt": "2026-11-27T21:28:27.673Z",
+    "__v": 0
+  }
+]
+```
+
+### Get upcoming events
+
+**Request**
+
+```http
+GET /api/events/upcoming
+```
+
+**Response:** `200`
+
+```json
+[
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e99",
+    "title": "Football Final",
+    "date": "2027-01-20T16:00:00.000Z",
+    "location": "Main Stadium",
+    "capacity": 500,
+    "category": "sports",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.673Z",
+    "updatedAt": "2026-11-27T21:28:27.673Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e95",
+    "title": "Hackathon Kickoff",
+    "description": "24h coding challenge",
+    "date": "2027-03-15T10:00:00.000Z",
+    "location": "Hall C",
+    "capacity": 150,
+    "category": "academic",
+    "isFree": true,
+    "price": 0,
+    "createdAt": "2026-11-27T21:28:27.659Z",
+    "updatedAt": "2026-11-27T21:28:27.688Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b09f5fbdc5bf7ff9d039e9a",
+    "title": "Tennis Tournament",
+    "date": "2027-05-10T09:00:00.000Z",
+    "location": "Tennis Courts",
+    "capacity": 40,
+    "category": "sports",
+    "isFree": false,
+    "price": 15,
+    "createdAt": "2026-11-27T21:28:27.674Z",
+    "updatedAt": "2026-11-27T21:28:27.674Z",
+    "__v": 0
+  }
+]
+```
+
+### Get one event
+
+**Request**
+
+```http
+GET /api/events/6b09f5fbdc5bf7ff9d039e95
+```
+
+**Response:** `200`
+
+```json
+{
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall B",
+  "capacity": 120,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.659Z",
+  "__v": 0
+}
+```
+
+### Update an event
+
+**Request**
+
+```http
+PUT /api/events/6b09f5fbdc5bf7ff9d039e95
+Content-Type: application/json
+
+{
+  "location": "Hall C",
+  "capacity": 150
+}
+```
+
+**Response:** `200`
+
+```json
+{
+  "_id": "6b09f5fbdc5bf7ff9d039e95",
+  "title": "Hackathon Kickoff",
+  "description": "24h coding challenge",
+  "date": "2027-03-15T10:00:00.000Z",
+  "location": "Hall C",
+  "capacity": 150,
+  "category": "academic",
+  "isFree": true,
+  "price": 0,
+  "createdAt": "2026-11-27T21:28:27.659Z",
+  "updatedAt": "2026-11-27T21:28:27.688Z",
+  "__v": 0
+}
+```
+
+### Delete an event
+
+**Request**
+
+```http
+DELETE /api/events/6b09f5fbdc5bf7ff9d039e9c
+```
+
+**Response:** `200`
+
+```json
+{
+  "message": "Event deleted successfully"
+}
+```
+
+### Error responses
+
+| Situation | Status | Body |
+|---|---|---|
+| Valid id, no event | `404` | `{ "message": "Event not found" }` |
+| Same title on the same date | `409` | `{ "message": "An event with this title already exists on this date" }` |
+| Validation fails (e.g. `capacity: 0`, missing `title`) | `400` | `{ "message": "<validation message>" }` |
+| Any other error | `500` | `{ "message": "<error message>" }` |
